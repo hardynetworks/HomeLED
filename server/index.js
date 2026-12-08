@@ -100,7 +100,7 @@ wss.on('connection', (ws) => {
       if (!apply(state, m)) return;
       if (m.type === 'settings') { if (state.settings.host !== host) checkController(); runSchedule(); }
       if (m.type === 'schedule') runSchedule();
-      if (state.power !== wasOn) setPower(state.settings.host, state.power);
+      if (state.power !== wasOn) { setPower(state.settings.host, state.power); ddp.reset(); }
       changed();
     } catch (e) {
       ws.send(JSON.stringify({ type: 'error', message: e.message }));
@@ -120,7 +120,7 @@ function tick() {
   if ((test.color || test.group) && !testing) { test.color = test.group = null; broadcast(snapshot()); }
   if (state.power && state.settings.host) {
     if (lut?.g !== state.settings.gamma) lut = Object.assign(gammaLut(state.settings.gamma), { g: state.settings.gamma });
-    ddp.send(state.settings.host, state.settings.port, toLeds(frame, lut)); // preview keeps screen colours
+    ddp.sendIfChanged(state.settings.host, state.settings.port, toLeds(frame, lut)); // preview keeps screen colours
   }
   const every = Math.max(1, Math.round(state.settings.fps / PREVIEW_FPS));
   if (++frameNo % every === 0 && wss.clients.size) {
