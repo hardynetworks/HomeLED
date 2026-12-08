@@ -81,7 +81,7 @@
         <button class="btn" id="undopt" hidden>Undo point</button>
         <button class="btn" id="donegrp" hidden>Finish group</button>
       </div>
-      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run, starting at the end where the data wire comes in. Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
+      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run. Your first tap is LED 1, so start at the end where the data wire comes in (the green 1 marks it). Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
       <div class="sched" id="groups" style="margin-top:12px"></div>
 
       <div class="section">
@@ -111,7 +111,7 @@
             <label class="field">WLED controller IP<input id="s-host" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label>
             <label class="field">DDP port<input id="s-port" type="number" min="1" max="65535"></label>
             <label class="field">Frames per second<input id="s-fps" type="number" min="10" max="60"></label>
-            <label class="field">Colour correction (gamma)<input id="s-gamma" type="number" min="1" max="3.5" step="0.1"></label>
+            <label class="field">Gamma (colour fix)<input id="s-gamma" type="number" min="1" max="3.5" step="0.1"></label>
             <label class="field">Latitude (for sunset)<input id="s-lat" inputmode="decimal" placeholder="39.74"></label>
             <label class="field">Longitude<input id="s-lon" inputmode="decimal" placeholder="-104.99"></label>
           </div>

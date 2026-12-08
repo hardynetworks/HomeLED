@@ -62,8 +62,19 @@ test('brightness can go to 0, blackout darkens without losing the effect, colour
   const e = new Engine();
   assert.ok(e.render(st, 0.1).every((v) => v === 0));
   assert.equal(st.groups[0].fx.id, 'Candy Cane');
-  const t = e.render(st, 0.1, '#ff0000');
+  const t = e.render(st, 0.1, { color: '#ff0000' });
   assert.deepEqual([...t.slice(0, 3)], [178, 0, 0]);
   apply(st, { type: 'scene', id: 's2' });
   assert.equal(st.blackout, false);
+});
+
+test('"show on lights" lights one eave: LED 1 green, last LEDs red, others dark', () => {
+  const st = defaults();
+  st.brightness = 100;
+  const f = new Engine().render(st, 0.1, { group: 'g2' });
+  const px = (i) => [...f.slice(i * 3, i * 3 + 3)];
+  assert.deepEqual(px(134), [0, 0, 0]);      // end of g1
+  assert.deepEqual(px(135), [0, 255, 0]);    // LED 1 of g2 (CH2)
+  assert.deepEqual(px(135 + 193), [255, 0, 0]);
+  assert.equal(px(200)[2] > 0, true);
 });

@@ -73,7 +73,7 @@ function uploadPhoto(req, res, url) {
 
 // ---------- WebSocket: JSON state out, JSON changes in, binary preview frames out
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 * 1024 });
-const snapshot = () => ({ type: 'state', state, status: { ...status, test: test.color }, leds: totalLeds(state) });
+const snapshot = () => ({ type: 'state', state, status: { ...status, test: test.color || (test.group ? 'group:' + test.group : null) }, leds: totalLeds(state) });
 const broadcast = (msg) => { const s = JSON.stringify(msg); for (const c of wss.clients) if (c.readyState === 1) c.send(s); };
 
 wss.on('connection', (ws) => {
@@ -84,8 +84,9 @@ wss.on('connection', (ws) => {
     try { m = JSON.parse(data); } catch { return; }
     if (m.type === 'test') {
       test.color = /^#[0-9a-f]{6}$/i.test(m.color || '') ? m.color : null;
-      test.until = Date.now() + 60000;
-      if (test.color && !state.power) { state.power = true; setPower(state.settings.host, true); changed(); } else broadcast(snapshot());
+      test.group = !test.color && state.groups.some((g) => g.id === m.group) ? m.group : null;
+      test.until = Date.now() + (test.group ? 20000 : 60000);
+      if ((test.color || test.group) && !state.power) { state.power = true; setPower(state.settings.host, true); changed(); } else broadcast(snapshot());
       return;
     }
     if (m.type === 'syncWled') {
@@ -111,11 +112,12 @@ function changed() { save(state); broadcast(snapshot()); }
 
 // ---------- render loop
 let last = performance.now(), frameNo = 0, frame = new Uint8ClampedArray(0), lut = null;
-const test = { color: null, until: 0 }; // colour test: whole house one pure colour for a minute
+const test = { color: null, group: null, until: 0 }; // colour test: whole house one pure colour for a minute
 function tick() {
   const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-  frame = engine.render(state, dt, test.color && Date.now() < test.until ? test.color : null);
-  if (test.color && Date.now() >= test.until) { test.color = null; broadcast(snapshot()); }
+  const testing = (test.color || test.group) && Date.now() < test.until;
+  frame = engine.render(state, dt, testing ? { color: test.color, group: test.group } : null);
+  if ((test.color || test.group) && !testing) { test.color = test.group = null; broadcast(snapshot()); }
   if (state.power && state.settings.host) {
     if (lut?.g !== state.settings.gamma) lut = Object.assign(gammaLut(state.settings.gamma), { g: state.settings.gamma });
     ddp.send(state.settings.host, state.settings.port, toLeds(frame, lut)); // preview keeps screen colours

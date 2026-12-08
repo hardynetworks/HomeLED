@@ -97,7 +97,21 @@ function draw() {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 6.283); ctx.stroke();
     const c = have ? toHex([...frame.slice(UI.sel * 3, UI.sel * 3 + 3)]) : '#000000', l = LED[UI.sel];
     $('#ro-sw').style.background = c;
-    $('#ro-tx').textContent = `LED ${UI.sel + 1} of ${LED.length} · ${S.groups[l.g].name} #${l.n} · ${c.toUpperCase()}`;
+    const g = S.groups[l.g], om = outputMap(S.groups)[g.output - 1];
+    $('#ro-tx').textContent = `${g.name} · CH${g.output} LED ${UI.sel - om.start + 1} of ${om.len} · ${c.toUpperCase()}`;
+  }
+  if ((UI.tab === 'setup' || UI.trace) && LED.length) {
+    const bases = groupBases(S.groups);
+    S.groups.forEach((g, gi) => {
+      const a = LED[bases[gi]], b = LED[bases[gi] + Math.min(g.count - 1, Math.max(3, Math.round(g.count / 8)))];
+      if (!a || !b) return;
+      const [x, y] = map(a.x, a.y), [x2, y2] = map(b.x, b.y), ang = Math.atan2(y2 - y, x2 - x);
+      ctx.strokeStyle = '#4ade80'; ctx.fillStyle = '#4ade80'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 10 * Math.cos(ang - 0.5), y2 - 10 * Math.sin(ang - 0.5)); ctx.lineTo(x2 - 10 * Math.cos(ang + 0.5), y2 - 10 * Math.sin(ang + 0.5)); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 11, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#06240f'; ctx.font = '700 13px Figtree, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1', x, y + 0.5);
+    });
   }
   if (UI.trace) {
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath();
@@ -260,23 +274,24 @@ function renderGroups() {
   if (document.activeElement?.closest?.('#groups')) return;
   const g = $('#groups');
   if (!S.groups.length) { g.innerHTML = '<p class="hint">No eaves yet. Tap Trace a new eave, then tap along a roofline.</p>'; return; }
-  const bases = groupBases(S.groups);
+  const bases = groupBases(S.groups), om = outputMap(S.groups);
   g.innerHTML = S.groups.map((r, k) => `<div class="grow" data-k="${k}">
       <label class="field">Eave name<input value="${esc(r.name)}" data-f="name" maxlength="40"></label>
       <label class="field">Gledopto output<select data-f="output">${Array.from({ length: OUTPUTS }, (_, o) => `<option value="${o + 1}" ${r.output === o + 1 ? 'selected' : ''}>CH${o + 1}</option>`).join('')}</select></label>
       <label class="field">Bulbs in run<input type="number" min="1" max="2000" value="${r.bulbs}" data-f="bulbs"></label>
       <label class="field">Bulbs per chip<select data-f="perChip">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${r.perChip === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="chk"><input type="checkbox" data-f="reverse" ${r.reverse ? 'checked' : ''}>Reversed</label>
-      <span class="idx">${r.count} pixels · LEDs ${bases[k] + 1}–${bases[k] + r.count}</span>
-      <div class="gbtns"><button class="btn" data-act="up" ${k ? '' : 'disabled'} aria-label="Move up">↑</button>
+      <label class="field">LED 1 is at<select data-f="reverse"><option value="0" ${r.reverse ? '' : 'selected'}>Start of trace</option><option value="1" ${r.reverse ? 'selected' : ''}>End of trace</option></select></label>
+      <span class="idx">${r.count} pixels · CH${r.output} LEDs ${bases[k] - om[r.output - 1].start + 1}–${bases[k] - om[r.output - 1].start + r.count}</span>
+      <div class="gbtns"><button class="btn" data-act="show" aria-pressed="${STATUS.test === 'group:' + r.id}">Show on lights</button><button class="btn" data-act="up" ${k ? '' : 'disabled'} aria-label="Move up">↑</button>
       <button class="btn" data-act="re">Retrace</button>
       <button class="btn danger" data-act="del">Delete</button></div></div>`).join('');
   $$('#groups .grow').forEach((row) => {
     const k = +row.dataset.k;
     row.querySelectorAll('[data-f]').forEach((inp) => (inp.onchange = () => {
-      const l = groupsCopy(); const f = inp.dataset.f; l[k][f] = inp.type === 'checkbox' ? inp.checked : ['bulbs', 'perChip', 'output'].includes(f) ? +inp.value : inp.value;
+      const l = groupsCopy(); const f = inp.dataset.f; l[k][f] = f === 'reverse' ? inp.value === '1' : ['bulbs', 'perChip', 'output'].includes(f) ? +inp.value : inp.value;
       send({ type: 'groups', groups: l }); inp.blur();
     }));
+    row.querySelector('[data-act=show]').onclick = () => { const on = STATUS.test === 'group:' + S.groups[k].id; send({ type: 'test', group: on ? '' : S.groups[k].id }); if (!on) toast(`${S.groups[k].name}: LED 1 is green, then blue fading along the strip, the last LEDs red. If the real lights run the other way, change "LED 1 is at".`); };
     row.querySelector('[data-act=up]').onclick = () => { const l = groupsCopy(); [l[k - 1], l[k]] = [l[k], l[k - 1]]; send({ type: 'groups', groups: l }); };
     row.querySelector('[data-act=re]').onclick = () => { UI.retrace = S.groups[k].id; UI.trace = []; traceUI(); $('#setuphint').textContent = `Tap along the new path for "${S.groups[k].name}", starting where the data wire comes in, then tap Finish group.`; };
     const del = row.querySelector('[data-act=del]');
