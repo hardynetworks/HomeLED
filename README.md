@@ -13,7 +13,18 @@ network, including a Samsung Family Hub fridge, is the remote.
 - Live preview of exactly what the lights are showing
 - Turns the controller's relay off with the lights, so they draw nothing when off
 
-**Hardware and install guide:** [docs/SETUP.md](docs/SETUP.md)
+## Install
+
+On the ROCK 2A (Armbian, Debian or Ubuntu):
+
+```
+curl -fsSL https://raw.githubusercontent.com/hardynetworks/HomeLED/main/install.sh | sudo bash
+```
+
+Add `-s -- --port 8080` after `bash` to choose the web port (default 80). Run it
+again to update. `--help` lists the other options.
+
+**Hardware and full setup guide:** [docs/SETUP.md](docs/SETUP.md)
 
 ## How it works
 
@@ -56,7 +67,7 @@ Without a controller IP set, everything works except sending to the lights.
 | `server/schedule.js`, `server/sun.js` | Schedule rules, sunrise/sunset |
 | `shared/effects.js` | The 40 effects, used by server and page |
 | `public/` | The web app |
-| `deploy/` | `install.sh` and the systemd unit |
+| `install.sh` | One-command installer, updater and uninstaller |
 
 The app has no login: anyone on your home network can change the lights. Don't
 expose port 80 to the internet.

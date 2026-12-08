@@ -79,19 +79,26 @@ to 2 or 3 and HomeLED works out the pixel count.
    ```
    Reserve the ROCK's IP in your router too, so the Family Hub bookmark keeps
    working.
-3. Install:
+3. Install everything (Node.js, git, the app and its service) with one command:
    ```
-   sudo apt-get update && sudo apt-get install -y git ca-certificates
-   git clone https://github.com/hardynetworks/HomeLED.git
-   cd HomeLED
-   sudo ./deploy/install.sh
+   curl -fsSL https://raw.githubusercontent.com/hardynetworks/HomeLED/main/install.sh | sudo bash
    ```
-   The script installs Node.js, copies the app to `/opt/homeled`, keeps
-   settings in `/var/lib/homeled`, and starts it as the `homeled` service on
-   port 80.
-4. Open `http://<rock-ip>/` from any device at home.
+   It asks which **web port** to use (press Enter for 80). To pick it without
+   being asked, add `-s -- --port 8080` after `bash`:
+   ```
+   curl -fsSL https://raw.githubusercontent.com/hardynetworks/HomeLED/main/install.sh | sudo bash -s -- --port 8080
+   ```
+   The app goes in `/opt/homeled`, settings and the house photo in
+   `/var/lib/homeled`, and the port in `/etc/default/homeled`. It starts on
+   boot as the `homeled` service.
+4. Open `http://<rock-ip>/` from any device at home (or
+   `http://<rock-ip>:<port>/` if you chose a port other than 80).
 
-To update later: `cd HomeLED && git pull && sudo ./deploy/install.sh`.
+**Update:** run the same command again. It pulls the latest app and keeps your
+settings, photo and port.
+**Change the port:** run it again with `--port N`.
+**Uninstall:** add `-s -- --uninstall` (or `--uninstall --purge` to also delete
+settings).
 
 ## 4. First run in the app
 
