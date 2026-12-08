@@ -19,7 +19,7 @@ psu_l = 190;             // ASSUMED length - please measure
 // Two mounting holes on the "top" face, at the AC-input end.
 psu_hole_spacing = 3.5115 * 25.4; // 89.2 (measured; treated as centre-to-centre, ASSUMED)
 psu_hole_from_end = 6;   // ASSUMED distance from AC end to hole centres
-psu_hole_d   = 4.5;      // ASSUMED clearance for M4 screws (use 3.4 for M3)
+psu_hole_d   = 4.5;      // clearance for M4 (PSU holes are threaded M4, confirmed)
 psu_third_hole = true;   // ASSUMED single centred hole near the terminal end
 psu_third_from_end = 8;  // ASSUMED
 

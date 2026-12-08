@@ -41,7 +41,7 @@ openscad -D 'part="lid"'  -o lid.stl  psu_case.scad
 
 - `psu_l = 190` mm: PSU length was not measured.
 - Hole spacing is treated as centre-to-centre. The calipers were in the holes, so it may be edge-to-edge instead.
-- Mounting holes are M4 (`psu_hole_d = 4.5`), 6 mm in from the AC end, centred across the width.
+- Mounting holes are threaded M4 in the PSU (confirmed); the floor has 4.5 mm clearance holes. Assumed 6 mm in from the AC end, centred across the width.
 - A third centred hole near the terminal end (`psu_third_hole`). Set to `false` for plain support pads.
 - Fan is 80 x 80 x 25 mm with standard 71.5 mm hole spacing, blowing **into** the case.
 - Fan voltage: most 4-pin 80 mm fans are 12V. On a 24V supply it needs a small 24V to 12V buck converter (or use a 24V fan). With the PWM pin left unconnected, most 4-pin fans run at full speed.
