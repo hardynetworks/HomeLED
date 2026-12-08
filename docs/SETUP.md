@@ -2,7 +2,8 @@
 
 This guide covers the hardware you have: CETELUMA 300 ft RGB+IC eave lights on
 their stock **12 V** power supply, a **GLEDOPTO Elite 4-channel ESP32 WLED
-controller**, and a **Radxa ROCK 2A**.
+controller** on Ethernet, and a **Radxa ROCK 2A** running **Armbian Minimal**,
+also on Ethernet.
 
 ```
 Family Hub / phone ──Wi‑Fi──┐
@@ -20,7 +21,9 @@ level shifter or 12 V. It can sit anywhere on your network.
 Do all wiring with the power supply unplugged.
 
 1. **Power in.** Stock 12 V supply `+` to the Elite's `V+` input and `−` to `GND`.
-2. **Each light run.** The light connector should have three wires:
+2. **Each light run** goes to one of the four outputs, **CH1 to CH4**. You can
+   put one eave on each output, or chain more than one eave on an output. The
+   light connector should have three wires:
    - `+12V` (often red) to the output's `V+`
    - `DATA` (often green, or the middle pin) to the output's `DATA`
    - `GND` (often white or black) to the output's `GND`
@@ -51,30 +54,34 @@ first boot; the password is `wled1234`).
 3. **LEDs:** Settings → LED Preferences.
    - LED type **WS281x**, colour order **GRB** to start (switch to RGB if red
      and green come out swapped).
-   - Add one output per run you wired, in the same order you'll list the
-     groups in HomeLED, and set each output's **Length** to that run's count.
-   - Leave the GPIO pins at the Gledopto defaults.
+   - Set up **all four outputs** (CH1 to CH4) with the Gledopto's default GPIO
+     pins, even ones you aren't using yet. Lengths don't matter here: HomeLED
+     sets them for you (step 4).
 4. **Realtime:** Settings → Sync Interfaces → *Realtime*: tick **Receive UDP
    realtime**, set timeout to 2500 ms. DDP (port 4048) is then accepted.
 
-### Counting the LEDs on each run
+### Bulbs and chips
 
-On 12 V lights one chip often drives a whole bulb or three LEDs, so the count
-WLED needs is the number of chips, not LEDs. To find it: set the output length
-high (say 300), choose a solid colour in WLED, and count the lit bulbs or groups
-that change together. Put that number in WLED and in HomeLED.
+In HomeLED you enter the number of **bulbs** on each run. On most permanent
+eave lights every bulb has its own chip, so leave *Bulbs per chip* at 1. If
+bulbs light up in pairs or threes in WLED's own effects, set *Bulbs per chip*
+to 2 or 3 and HomeLED works out the pixel count.
 
 ## 3. Install HomeLED on the ROCK 2A
 
-1. Flash Radxa OS (Debian 12) or Armbian to the ROCK 2A and boot it with
-   Ethernet plugged in.
+1. Flash **Armbian 26.11 Minimal** for the ROCK 2A to the microSD card or
+   eMMC, plug in Ethernet and boot. Log in over SSH (`ssh root@<rock-ip>`;
+   find the IP in your router) and finish Armbian's first-boot prompts
+   (root password, user account).
 2. Set the time zone so schedules run on local time:
    ```
    sudo timedatectl set-timezone America/Denver
    ```
+   Reserve the ROCK's IP in your router too, so the Family Hub bookmark keeps
+   working.
 3. Install:
    ```
-   sudo apt-get update && sudo apt-get install -y git
+   sudo apt-get update && sudo apt-get install -y git ca-certificates
    git clone https://github.com/hardynetworks/HomeLED.git
    cd HomeLED
    sudo ./deploy/install.sh
@@ -92,10 +99,14 @@ To update later: `cd HomeLED && git pull && sudo ./deploy/install.sh`.
    longitude (for sunset rules), and Save. The status line should say
    *Connected* and compare WLED's LED count with yours.
 2. **Setup → photo:** take a photo of the front of the house from the street.
-3. **Trace each run** as a group, tapping from the end where the data enters,
-   in the same order as the Gledopto outputs. Name it, and enter its chip count.
-   If a group animates backwards, tick **Reversed**.
-4. Tap a light on the house to see its number; in Paint mode, painting one
+3. **Trace each eave**, tapping from the end where the data enters. Name it,
+   pick its **Gledopto output** (CH1 to CH4), and enter **Bulbs in run**. If
+   two eaves share an output, list the one nearest the controller first (use
+   ↑ to reorder). If an eave animates backwards, tick **Reversed**.
+4. Under **Gledopto outputs**, check the summary, then tap **Send output
+   lengths to WLED**. HomeLED writes each output's start and length into WLED
+   and restarts it. Do this again whenever you change outputs or bulb counts.
+5. Tap a light on the house to see its number; in Paint mode, painting one
    light is the quickest way to check a group lines up with the real roof.
 
 ## 5. Family Hub
@@ -111,6 +122,8 @@ and add it to the home screen or bookmarks. The Family Hub may not resolve
 | "Controller offline" | Check the IP in Setup, and that the ROCK can reach it: `curl http://<ip>/json/info` |
 | Lights show WLED's own effect, not HomeLED's | Realtime receive is off in WLED, or the ROCK isn't sending: `journalctl -u homeled -f` |
 | Red and green swapped | Change colour order (GRB ↔ RGB) in WLED |
-| Only part of a run lights | Output length in WLED is too short; match it to the chip count |
+| Only part of a run lights | Bulb count too low, or lengths not sent: fix the count and tap **Send output lengths to WLED** |
+| Wrong eave lights up | The eave's output in HomeLED doesn't match the CH it's wired to |
+| "WLED sync failed" | Make sure all four outputs exist in WLED's LED Preferences |
 | Flicker or random colours | Loose data or ground wire; keep the data lead from the Elite to the first light short |
 | Schedule fires at the wrong time | Set the ROCK's time zone (step 3.2) |

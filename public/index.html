@@ -76,12 +76,19 @@
         <button class="btn" id="usesample">Use sample house</button>
       </div>
       <div class="row" style="margin-top:10px">
-        <button class="tool" id="newgrp" aria-pressed="false" style="padding:0 18px">Trace a new LED group</button>
+        <button class="tool" id="newgrp" aria-pressed="false" style="padding:0 18px">Trace a new eave</button>
         <button class="btn" id="undopt" hidden>Undo point</button>
         <button class="btn" id="donegrp" hidden>Finish group</button>
       </div>
-      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along a roofline where the lights run, starting at the end where the data wire comes in. List groups in the order they're wired to the controller.</p>
+      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run, starting at the end where the data wire comes in. Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
       <div class="sched" id="groups" style="margin-top:12px"></div>
+
+      <div class="section">
+        <h2>Gledopto outputs</h2>
+        <p class="hint" style="margin:0 0 8px">Each output sends its eaves in the order listed above. Send these lengths to WLED whenever you change outputs or bulb counts.</p>
+        <div id="outputs" class="outs"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="syncwled">Send output lengths to WLED</button></div>
+      </div>
 
       <div class="section">
         <h2>Controller</h2>

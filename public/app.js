@@ -1,6 +1,7 @@
 // HomeLED web app. The server owns the state and renders every frame; this page
 // shows the frames it streams, and sends changes back over one WebSocket.
 import { FX, FX_BY_ID, CATS, hex, toHex } from '/shared/effects.js';
+import { groupBases, outputMap, OUTPUTS } from '/shared/layout.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -20,7 +21,7 @@ function connect() {
     if (typeof e.data !== 'string') { frame = new Uint8Array(e.data); return; }
     const m = JSON.parse(e.data);
     if (m.type === 'state') { S = m.state; STATUS = m.status; onState(m.leds); }
-    if (m.type === 'error') toast(m.message);
+    if (m.type === 'error' || m.type === 'notice') toast(m.message);
   };
 }
 const send = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
@@ -35,8 +36,9 @@ const map = (x, y) => [OX + x * SS, OY + y * SS];
 
 function buildLeds() {
   LED = [];
-  let base = 0;
+  const bases = groupBases(S.groups);
   S.groups.forEach((g, gi) => {
+    const base = bases[gi];
     const pts = g.points.map(([x, y]) => [x * FW, y * FH]), L = len(pts) || 1;
     for (let p = 0; p < g.count; p++) {
       let d = ((p + 0.5) / g.count) * L, j = 0;
@@ -44,7 +46,6 @@ function buildLeds() {
       const a = pts[j], b = pts[j + 1], sl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, f = Math.min(1, d / sl);
       LED[base + (g.reverse ? g.count - 1 - p : p)] = { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, g: gi, n: (g.reverse ? g.count - 1 - p : p) + 1 };
     }
-    base += g.count;
   });
 }
 
@@ -249,29 +250,29 @@ $('#addrule').onclick = () => send({ type: 'schedule', schedule: [...S.schedule,
 // ---------- setup: photo, tracing, groups, controller
 function traceUI() {
   const t = UI.trace;
-  $('#newgrp').setAttribute('aria-pressed', !!t); $('#newgrp').textContent = t ? 'Cancel tracing' : 'Trace a new LED group';
+  $('#newgrp').setAttribute('aria-pressed', !!t); $('#newgrp').textContent = t ? 'Cancel tracing' : 'Trace a new eave';
   $('#undopt').hidden = !t; $('#donegrp').hidden = !t; $('#donegrp').disabled = !t || t.length < 2;
 }
 const groupsCopy = () => S.groups.map((g) => ({ ...g, points: g.points.map((p) => p.slice()) }));
 function renderGroups() {
   if (document.activeElement?.closest?.('#groups')) return;
   const g = $('#groups');
-  if (!S.groups.length) { g.innerHTML = '<p class="hint">No LED groups yet. Tap Trace a new LED group, then tap along a roofline.</p>'; return; }
-  let base = 0;
-  g.innerHTML = S.groups.map((r, k) => {
-    const html = `<div class="grow" data-k="${k}"><span class="idx">LEDs ${base + 1}–${base + r.count}</span>
-      <label class="field">Group name<input value="${esc(r.name)}" data-f="name" maxlength="40"></label>
-      <label class="field">LEDs<input type="number" min="1" max="2000" value="${r.count}" data-f="count"></label>
+  if (!S.groups.length) { g.innerHTML = '<p class="hint">No eaves yet. Tap Trace a new eave, then tap along a roofline.</p>'; return; }
+  const bases = groupBases(S.groups);
+  g.innerHTML = S.groups.map((r, k) => `<div class="grow" data-k="${k}">
+      <label class="field">Eave name<input value="${esc(r.name)}" data-f="name" maxlength="40"></label>
+      <label class="field">Gledopto output<select data-f="output">${Array.from({ length: OUTPUTS }, (_, o) => `<option value="${o + 1}" ${r.output === o + 1 ? 'selected' : ''}>CH${o + 1}</option>`).join('')}</select></label>
+      <label class="field">Bulbs in run<input type="number" min="1" max="2000" value="${r.bulbs}" data-f="bulbs"></label>
+      <label class="field">Bulbs per chip<select data-f="perChip">${[1, 2, 3, 4, 5, 6].map((n) => `<option ${r.perChip === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" data-f="reverse" ${r.reverse ? 'checked' : ''}>Reversed</label>
-      <button class="btn" data-act="up" ${k ? '' : 'disabled'} aria-label="Move up">↑</button>
+      <span class="idx">${r.count} pixels · LEDs ${bases[k] + 1}–${bases[k] + r.count}</span>
+      <div class="gbtns"><button class="btn" data-act="up" ${k ? '' : 'disabled'} aria-label="Move up">↑</button>
       <button class="btn" data-act="re">Retrace</button>
-      <button class="btn danger" data-act="del">Delete</button></div>`;
-    base += r.count; return html;
-  }).join('');
+      <button class="btn danger" data-act="del">Delete</button></div></div>`).join('');
   $$('#groups .grow').forEach((row) => {
     const k = +row.dataset.k;
     row.querySelectorAll('[data-f]').forEach((inp) => (inp.onchange = () => {
-      const l = groupsCopy(); l[k][inp.dataset.f] = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' ? +inp.value : inp.value;
+      const l = groupsCopy(); const f = inp.dataset.f; l[k][f] = inp.type === 'checkbox' ? inp.checked : ['bulbs', 'perChip', 'output'].includes(f) ? +inp.value : inp.value;
       send({ type: 'groups', groups: l }); inp.blur();
     }));
     row.querySelector('[data-act=up]').onclick = () => { const l = groupsCopy(); [l[k - 1], l[k]] = [l[k], l[k - 1]]; send({ type: 'groups', groups: l }); };
@@ -286,9 +287,9 @@ $('#donegrp').onclick = () => {
   const t = UI.trace; if (!t || t.length < 2) return;
   const l = groupsCopy();
   if (UI.retrace) { const g = l.find((x) => x.id === UI.retrace); if (g) g.points = t; }
-  else l.push({ name: `Group ${l.length + 1}`, count: 100, reverse: false, points: t, fx: { ...cfg() } });
+  else l.push({ name: `Eave ${l.length + 1}`, output: Math.min(OUTPUTS, (l[l.length - 1]?.output || 0) + 1), bulbs: 100, perChip: 1, reverse: false, points: t, fx: { ...cfg() } });
   send({ type: 'groups', groups: l });
-  $('#setuphint').textContent = UI.retrace ? 'Path updated.' : 'Group added with 100 LEDs. Rename it and enter its real LED count below (one per chip), then trace the next roofline.';
+  $('#setuphint').textContent = UI.retrace ? 'Path updated.' : 'Eave added. Name it, pick the Gledopto output it plugs into, and enter how many bulbs are on the run, then trace the next one.';
   UI.trace = null; UI.retrace = null; traceUI();
 };
 $('#photo').onchange = async (e) => {
@@ -304,6 +305,7 @@ $('#photo').onchange = async (e) => {
   } catch (err) { toast('Could not use that photo: ' + err.message); }
   e.target.value = '';
 };
+$('#syncwled').onclick = () => { send({ type: 'syncWled' }); toast('Sending output lengths to WLED…'); };
 $('#usesample').onclick = () => send({ type: 'clearPhoto' });
 
 function renderSettings() {
@@ -314,8 +316,10 @@ function renderSettings() {
   }
   const leds = LED.length;
   $('#ctlline').textContent = c.online
-    ? `Connected to ${c.name || 'WLED'} ${c.version || ''} at ${st.host}. WLED is set up for ${c.leds} LEDs${c.leds !== leds ? `, but the groups here add up to ${leds}. Make them match in WLED's LED Preferences.` : ', which matches.'}`
+    ? `Connected to ${c.name || 'WLED'} ${c.version || ''} at ${st.host}. ${c.leds < leds ? `WLED is set up for only ${c.leds} LEDs but your eaves need ${leds}. Tap Send output lengths to WLED.` : `WLED has room for all ${leds} pixels.`}`
     : `Controller not reachable${st.host ? ' at ' + st.host : ''}: ${c.reason || ''}.`;
+  const om = outputMap(S.groups);
+  $('#outputs').innerHTML = om.map((o) => `<div class="orow ${o.len ? '' : 'off'}"><b>CH${o.output}</b><span>${o.len ? esc(o.groups.join(' → ')) : 'Not used'}</span><span class="n">${o.len ? o.len + ' px' : ''}</span></div>`).join('');
   const pill = $('#ctl');
   pill.innerHTML = `<span class="dot ${c.online ? '' : 'off'}"></span>${c.online ? esc(c.name || 'WLED') : 'Controller offline'}`;
 }

@@ -34,3 +34,23 @@ export async function info(host) {
     return { online: false, reason: e.name === 'AbortError' ? 'Timed out' : e.message };
   }
 }
+
+// Writes each output's start and length into WLED's LED settings so they match
+// the app. Output pins, LED type and colour order stay as set in WLED. Outputs
+// the app doesn't use are moved after the used ones, where they get no data.
+export async function syncOutputs(host, outputs) {
+  if (!host) throw new Error('Set the controller IP first');
+  const cfg = await call(host, '/json/cfg');
+  const ins = cfg?.hw?.led?.ins;
+  if (!Array.isArray(ins) || !ins.length) throw new Error('WLED has no LED outputs set up. Add them in WLED → LED Preferences first.');
+  const used = outputs.filter((o) => o.len > 0);
+  const missing = used.filter((o) => o.output > ins.length);
+  if (missing.length) throw new Error(`WLED has ${ins.length} output${ins.length === 1 ? '' : 's'} but the app uses CH${missing.map((o) => o.output).join(', CH')}. Add outputs in WLED → LED Preferences, then sync again.`);
+  let next = 0;
+  const lens = outputs.map((o) => o.len);
+  ins.forEach((bus, k) => { if (lens[k] > 0) { bus.start = next; bus.len = lens[k]; next += lens[k]; } });
+  ins.forEach((bus, k) => { if (!(lens[k] > 0)) { bus.start = next; next += bus.len || 1; } });
+  await call(host, '/json/cfg', { hw: { led: { ins } } });
+  await call(host, '/json/state', { rb: true }).catch(() => {}); // reboot so WLED rebuilds its outputs
+  return used.map((o) => `CH${o.output}: ${o.len}`).join(', ');
+}

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { FX_BY_ID } from '../shared/effects.js';
+import { groupBases, OUTPUTS } from '../shared/layout.js';
 
 export const DATA_DIR = process.env.HOMELED_DATA || path.resolve('data');
 const FILE = path.join(DATA_DIR, 'config.json');
@@ -18,9 +19,9 @@ export function defaults() {
     power: true,
     brightness: 80,
     groups: [
-      { id: 'g1', name: 'Garage', count: 135, reverse: false, points: [S(60, 265), S(195, 175), S(330, 265)], fx: fx('Candy Cane') },
-      { id: 'g2', name: 'Main gable', count: 194, reverse: false, points: [S(330, 205), S(520, 70), S(710, 205)], fx: fx('Candy Cane') },
-      { id: 'g3', name: 'East wing', count: 121, reverse: false, points: [S(710, 235), S(835, 160), S(960, 235)], fx: fx('Candy Cane') },
+      { id: 'g1', output: 1, bulbs: 135, perChip: 1, name: 'Garage', count: 135, reverse: false, points: [S(60, 265), S(195, 175), S(330, 265)], fx: fx('Candy Cane') },
+      { id: 'g2', output: 2, bulbs: 194, perChip: 1, name: 'Main gable', count: 194, reverse: false, points: [S(330, 205), S(520, 70), S(710, 205)], fx: fx('Candy Cane') },
+      { id: 'g3', output: 3, bulbs: 121, perChip: 1, name: 'East wing', count: 121, reverse: false, points: [S(710, 235), S(835, 160), S(960, 235)], fx: fx('Candy Cane') },
     ],
     paint: {},
     photo: null,
@@ -44,7 +45,9 @@ export function defaults() {
 
 export function load() {
   try {
-    return { ...defaults(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
+    const st = { ...defaults(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
+    st.groups = cleanGroups(st.groups, st.groups); // fills fields added in later versions
+    return st;
   } catch (e) {
     if (e.code !== 'ENOENT') console.error('[store] could not read config, using defaults:', e.message);
     return defaults();
@@ -86,12 +89,15 @@ function cleanGroups(list, old) {
     return {
       id: str(g.id || uid(), 20),
       name: str(g.name, 40).trim() || `Group ${k + 1}`,
-      count: Math.round(num(g.count, 1, MAX_GROUP_LEDS, 100)),
+      output: Math.round(num(g.output, 1, OUTPUTS, 1)),
+      bulbs: Math.round(num(g.bulbs ?? g.count, 1, MAX_GROUP_LEDS, 100)),
+      perChip: Math.round(num(g.perChip, 1, 10, 1)), // bulbs that light together off one chip
+      count: 0,
       reverse: !!g.reverse,
       points,
       fx: cleanFx(g.fx, prev?.fx),
     };
-  });
+  }).map((g) => ({ ...g, count: Math.ceil(g.bulbs / g.perChip) })); // count = pixels the controller addresses
 }
 
 export const totalLeds = (st) => st.groups.reduce((s, g) => s + g.count, 0);
@@ -114,9 +120,10 @@ export function apply(st, m) {
       st.paint = next; return true;
     }
     case 'groups': {
-      const before = JSON.stringify(st.groups.map((g) => g.count));
+      const sig = () => JSON.stringify([st.groups.map((g) => [g.count, g.reverse]), groupBases(st.groups)]);
+      const before = sig();
       st.groups = cleanGroups(m.groups, st.groups);
-      if (JSON.stringify(st.groups.map((g) => g.count)) !== before) st.paint = {}; // indices moved
+      if (sig() !== before) st.paint = {}; // LED numbers moved
       return true;
     }
     case 'scene': {

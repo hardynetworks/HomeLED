@@ -8,7 +8,8 @@ import { WebSocketServer } from 'ws';
 import { load, save, apply, DATA_DIR, totalLeds } from './store.js';
 import { Engine } from './engine.js';
 import { DdpSender } from './ddp.js';
-import { setPower, info } from './wled.js';
+import { setPower, info, syncOutputs } from './wled.js';
+import { outputMap } from '../shared/layout.js';
 import { activeEntry } from './schedule.js';
 import { sunTimes } from './sun.js';
 
@@ -80,6 +81,12 @@ wss.on('connection', (ws) => {
     if (binary) return;
     let m;
     try { m = JSON.parse(data); } catch { return; }
+    if (m.type === 'syncWled') {
+      syncOutputs(state.settings.host, outputMap(state.groups))
+        .then((s) => { ws.send(JSON.stringify({ type: 'notice', message: `Sent to WLED (${s}). It's restarting and will be back in a few seconds.` })); setTimeout(checkController, 8000); })
+        .catch((e) => ws.send(JSON.stringify({ type: 'error', message: 'WLED sync failed: ' + (e.name === 'AbortError' ? 'timed out' : e.message) })));
+      return;
+    }
     try {
       const wasOn = state.power, host = state.settings.host;
       if (!apply(state, m)) return;

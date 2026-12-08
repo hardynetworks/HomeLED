@@ -1,11 +1,12 @@
 # HomeLED
 
 Per-LED web control for permanent eave lights. A small Node.js server runs on a
-single-board computer (a Radxa ROCK 2A here), renders 40 lighting effects, and
+single-board computer (a Radxa ROCK 2A on Armbian here), renders 40 lighting effects, and
 streams every frame to a WLED controller over DDP. Any browser on the home
 network, including a Samsung Family Hub fridge, is the remote.
 
-- Trace your roofline on a photo of the house, split it into named groups
+- Trace your roofline on a photo of the house as named eaves, each assigned to a controller output (CH1 to CH4) with its bulb count
+- Sends each output's length to WLED with one tap
 - 40 built-in effects (Everyday, Holiday, Motion, Nature, Party), each with three colours, speed and size, per group
 - Paint individual LEDs on top of any effect, save the result as a scene
 - Scenes and a schedule with sunset/sunrise times and seasonal date ranges
@@ -27,8 +28,8 @@ The server owns all state. The page sends small JSON changes (`{type:'fx', zone,
 `server/store.js`), the server validates and saves them, and broadcasts the new
 state. It also sends binary RGB frames at 20 fps for the preview.
 
-LED numbers follow group order: group 1's LEDs first, then group 2's, matching
-the order of outputs in WLED. A group marked *Reversed* has its data entering at
+LED numbers follow WLED's output order (`shared/layout.js`): CH1's eaves first,
+then CH2's, and so on, with eaves on the same output chained in list order. A group marked *Reversed* has its data entering at
 the end of the traced path.
 
 ## Development
@@ -50,7 +51,8 @@ Without a controller IP set, everything works except sending to the lights.
 | `server/store.js` | State, defaults, validation of every change |
 | `server/engine.js` | Turns state into one RGB frame |
 | `server/ddp.js` | DDP packets over UDP |
-| `server/wled.js` | WLED JSON API: power and status |
+| `server/wled.js` | WLED JSON API: power, status, writing output lengths |
+| `shared/layout.js` | Maps eaves to controller outputs and LED numbers |
 | `server/schedule.js`, `server/sun.js` | Schedule rules, sunrise/sunset |
 | `shared/effects.js` | The 40 effects, used by server and page |
 | `public/` | The web app |
