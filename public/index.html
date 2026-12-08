@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f13">
+<title>HomeLED</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>HomeLED</h1>
+  <div class="status">
+    <span class="pill" id="ctl"><span class="dot wait"></span>Connecting…</span>
+    <span class="pill" id="ledcount">– LEDs</span>
+    <span class="pill" id="sched-pill" hidden></span>
+  </div>
+  <button class="power" id="power" aria-pressed="false">Lights <span class="sw"></span></button>
+</header>
+
+<div id="offline" class="banner" hidden>Lost connection to the HomeLED server. Reconnecting…</div>
+
+<div class="stage" id="stage">
+  <div class="cv"><canvas id="cv"></canvas></div>
+  <div class="zones" id="zones"></div>
+  <div class="readout"><i id="ro-sw"></i><span id="ro-tx">Tap any light to inspect it</span></div>
+</div>
+
+<div class="main">
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="effects">Effects</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="paint">Paint LEDs</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="scenes">Scenes</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="schedule">Schedule</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="setup">Setup</button>
+    </div>
+
+    <div data-panel="effects">
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="fxgrid"></div>
+    </div>
+
+    <div data-panel="paint" hidden>
+      <div class="tools" id="tools">
+        <button class="tool" data-tool="brush" aria-pressed="true">Brush</button>
+        <button class="tool" data-tool="line" aria-pressed="false">Range fill</button>
+        <button class="tool" data-tool="erase" aria-pressed="false">Eraser</button>
+        <button class="tool" data-tool="pick" aria-pressed="false">Eyedropper</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="undo">Undo</button>
+        <button class="btn" id="clearpaint">Clear painting</button>
+      </div>
+      <form class="inline" id="saveform">
+        <input id="scenename" placeholder="Scene name, e.g. Front door welcome" maxlength="40" aria-label="Scene name">
+        <button class="btn">Save as scene</button>
+      </form>
+      <p class="hint">Drag along the roofline to paint single LEDs with Colour 1. Painted LEDs sit on top of the running effect.</p>
+    </div>
+
+    <div data-panel="scenes" hidden><div class="scenes" id="scenes"></div></div>
+
+    <div data-panel="schedule" hidden>
+      <p class="hint" id="sunline" style="margin:0 0 10px"></p>
+      <div class="sched" id="sched"></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="addrule">Add a time</button></div>
+      <p class="hint">Start and end take a time like 17:30, or sunset / sunrise with an offset in minutes, like sunset+15. Dates are month-day, like 12-01; leave them empty for all year. The first matching row wins. When a row ends the lights turn off.</p>
+    </div>
+
+    <div data-panel="setup" hidden>
+      <div class="row">
+        <label class="btn filebtn" for="photo">Take or choose a photo</label><input type="file" id="photo" accept="image/*" class="vh">
+        <button class="btn" id="usesample">Use sample house</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="tool" id="newgrp" aria-pressed="false" style="padding:0 18px">Trace a new eave</button>
+        <button class="btn" id="undopt" hidden>Undo point</button>
+        <button class="btn" id="donegrp" hidden>Finish group</button>
+      </div>
+      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run, starting at the end where the data wire comes in. Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
+      <div class="sched" id="groups" style="margin-top:12px"></div>
+
+      <div class="section">
+        <h2>Gledopto outputs</h2>
+        <p class="hint" style="margin:0 0 8px">Each output sends its eaves in the order listed above. Send these lengths to WLED whenever you change outputs or bulb counts.</p>
+        <div id="outputs" class="outs"></div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="syncwled">Send output lengths to WLED</button></div>
+      </div>
+
+      <div class="section">
+        <h2>Controller</h2>
+        <p class="hint" id="ctlline" style="margin:0"></p>
+        <form id="settings">
+          <div class="fields">
+            <label class="field">WLED controller IP<input id="s-host" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label>
+            <label class="field">DDP port<input id="s-port" type="number" min="1" max="65535"></label>
+            <label class="field">Frames per second<input id="s-fps" type="number" min="10" max="60"></label>
+            <label class="field">Latitude (for sunset)<input id="s-lat" inputmode="decimal" placeholder="39.74"></label>
+            <label class="field">Longitude<input id="s-lon" inputmode="decimal" placeholder="-104.99"></label>
+          </div>
+          <div class="row" style="margin-top:10px"><button class="btn filebtn">Save settings</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2 id="cur">–</h2>
+    <div class="slots" id="slots"></div>
+    <div class="swatches" id="swatches"></div>
+    <div class="lbl">Brightness <b id="bv">–</b></div>
+    <input type="range" id="bright" min="1" max="100" aria-label="Brightness">
+    <div class="lbl">Speed <b id="sv">–</b></div>
+    <input type="range" id="speed" min="0" max="100" aria-label="Speed">
+    <div class="lbl">Size <b id="zv">–</b></div>
+    <input type="range" id="size" min="1" max="100" aria-label="Size">
+    <p class="hint">Changes apply to the zone selected over the house.</p>
+  </aside>
+</div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
