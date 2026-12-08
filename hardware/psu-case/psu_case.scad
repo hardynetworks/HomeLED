@@ -1,16 +1,19 @@
 // 24V LED power supply case with 80mm fan
 // HomeLED project - hardware/psu-case
 //
-// Render one part at a time:
-//   openscad -D 'part="base"' -o base.stl psu_case.scad
-//   openscad -D 'part="lid"'  -o lid.stl  psu_case.scad
+// Render one part at a time (each is already oriented for printing):
+//   openscad -D 'part="base"'       -o base.stl       psu_case.scad
+//   openscad -D 'part="lid"'        -o lid.stl        psu_case.scad
+//   openscad -D 'part="wall_cleat"' -o wall_cleat.stl psu_case.scad
+//   openscad -D 'part="case_cleat"' -o case_cleat.stl psu_case.scad
+//   openscad -D 'part="spacer"'     -o spacer.stl     psu_case.scad
 //   part="assembly" shows the mockup with PSU and fan (not for printing)
 //
 // Axes: X = along the PSU length (fan end at X=0, terminal end at +X)
 //       Y = across the PSU width, Z = up from the case floor.
 // All units mm. Values marked ASSUMED still need a measurement.
 
-part = "assembly";   // "assembly" | "base" | "lid"
+part = "assembly";   // "assembly" | "base" | "lid" | "wall_cleat" | "case_cleat" | "spacer"
 
 /* ---------- Power supply (measured with calipers) ---------- */
 psu_w = 5.008  * 25.4;   // 127.2  width (measured)
@@ -39,14 +42,28 @@ fan_gap  = 12;           // plenum between fan and PSU
 term_gap = 35;           // wiring room at the 24+/COM/GND terminal end
 // "Left" and "right" are as seen from the open top with the case on a wall,
 // AC/fan end up and terminal end down (right = +Y, left = -Y).
-open_top = true;         // no lid: front face left open
-ac_knockout = [20, 24];  // knock-out panel in the fan end wall, top right (width, height)
+open_top = false;        // true = no lid, front face left open
+ac_knockout = [14, 24];  // knock-out panel in the fan end wall, top right (width, height)
 ac_knockout_side = 1;    // 1 = right, -1 = left
 out_notch_w = 55;        // open notch in the terminal end wall, bottom left, for the 12V output plug
 out_notch_side = -1;     // -1 = left, 1 = right
 out_notch_floor = 6;     // notch starts this far above the floor
 dc_slot = [44, 16];      // DC output wire slot (width, height)
 lid_screw_d = 2.6;       // pilot hole for M3 self-tapping (or 4.0 for heat-set inserts)
+
+/* ---------- Wall mount: French cleat ----------
+   wall_cleat screws to the wall; case_cleat (top) and spacer (bottom) bolt to the
+   back of the case. The case hooks over the wall cleat and lifts straight off. */
+cleat_t   = 10;          // thickness = gap between case back and wall
+cleat_h   = 35;          // wall cleat height
+cleat_hook = 15;         // flat part of the case cleat above its 45 degree bevel
+cleat_top = 8;           // case cleat starts this far below the top (fan) end
+cleat_len = 120;         // along the case width
+cleat_bolt_d = 4.5;      // M4 bolts through the case floor
+cleat_nut_af = 7.2;      // M4 nut across flats, plus clearance
+wall_screw_d = 4.5;      // wood screw / anchor, countersunk
+wall_screw_head = 9;
+spacer_len = 15;         // bottom spacer, along the case length
 
 inner_w = psu_w + 2*clear;
 inner_h = max(fan_size, standoff_h + psu_h) + 2;
@@ -72,11 +89,6 @@ module slots(n, len, w, pitch) {        // row of rounded vent slots along X
         hull() { circle(d=w); translate([0, len-w]) circle(d=w); }
 }
 
-module keyhole() {                      // wall-mount keyhole, screw head 8mm
-    circle(d=9);
-    hull() { circle(d=4.5); translate([0, 9]) circle(d=4.5); }
-}
-
 module fan_grille() {                   // round opening with three bars
     difference() {
         circle(d=fan_size - 4);
@@ -94,7 +106,56 @@ module knockout(w, h, slit = 1.2, tab = 2) {
         square([w + 1, tab], center = true);
     }
 }
-function ac_ko_y() = outer_w/2 + ac_knockout_side * (fan_size/2 + (outer_w/2 - wall - fan_size/2)/2);
+function ac_ko_y() = outer_w/2 + ac_knockout_side * (fan_size/2 + (outer_w/2 - wall - boss - fan_size/2)/2);
+
+/* ---------- Wall mount parts (built in case coordinates, z < 0 is behind the floor) ---------- */
+cleat_ys = [outer_w/2 - cleat_len/2 + 12, outer_w/2, outer_w/2 + cleat_len/2 - 12];
+spacer_x = outer_l - wall - spacer_len - 2;
+function mount_bolts() = concat(
+    [for (y = cleat_ys) [cleat_top + cleat_hook/2, y]],
+    [for (y = [cleat_ys[0], cleat_ys[2]]) [spacer_x + spacer_len/2, y]]);
+
+module nut_trap(h) cylinder(d=cleat_nut_af/cos(30), h=h, $fn=6);
+
+// Hook: flat top, 45 degree bevel at the bottom pointing down toward the wall.
+module case_cleat() {
+    difference() {
+        translate([0, outer_w/2 - cleat_len/2, 0]) rotate([-90, 0, 0])
+            linear_extrude(cleat_len) polygon([[cleat_top, 0], [cleat_top + cleat_hook, 0],
+                [cleat_top + cleat_hook + cleat_t, cleat_t], [cleat_top, cleat_t]]);
+        for (y = cleat_ys) translate([cleat_top + cleat_hook/2, y, -cleat_t - eps]) {
+            cylinder(d=cleat_bolt_d, h=cleat_t + 2*eps);
+            nut_trap(4);
+        }
+    }
+}
+
+module spacer() {
+    difference() {
+        translate([spacer_x, outer_w/2 - cleat_len/2, -cleat_t]) cube([spacer_len, cleat_len, cleat_t]);
+        for (y = [cleat_ys[0], cleat_ys[2]]) translate([spacer_x + spacer_len/2, y, -cleat_t - eps]) {
+            cylinder(d=cleat_bolt_d, h=cleat_t + 2*eps);
+            nut_trap(4);
+        }
+    }
+}
+
+// Rail on the wall: bevel on top, sloping down toward the wall. Shown hung in place.
+module wall_cleat() {
+    x_top = cleat_top + cleat_hook + 0.4;              // wall cleat's outer top edge (0.4 slip clearance)
+    difference() {
+        translate([0, outer_w/2 - cleat_len/2, 0]) rotate([-90, 0, 0])
+            linear_extrude(cleat_len) polygon([[x_top, 0], [x_top + cleat_h, 0],
+                [x_top + cleat_h, cleat_t], [x_top + cleat_t, cleat_t]]);
+        // countersunk wall screws, heads flush with the face the case rests on
+        for (y = [outer_w/2 - cleat_len/2 + 15, outer_w/2, outer_w/2 + cleat_len/2 - 15])
+            translate([x_top + cleat_t + (cleat_h - cleat_t)/2, y, -cleat_t - eps]) {
+                cylinder(d=wall_screw_d, h=cleat_t + 2*eps);
+                translate([0, 0, cleat_t - (wall_screw_head - wall_screw_d)/2 + 2*eps])
+                    cylinder(d1=wall_screw_d, d2=wall_screw_head, h=(wall_screw_head - wall_screw_d)/2);
+            }
+    }
+}
 
 /* ---------- Base ---------- */
 module base() {
@@ -135,7 +196,7 @@ module base() {
         translate([-eps, ac_ko_y(), fan_cz]) rotate([90, 0, 90])
             linear_extrude(wall + 2*eps) knockout(ac_knockout[0], ac_knockout[1]);
         // open notch for the 12V output plug (bottom left), open to the front face
-        translate([outer_l - wall - eps, out_notch_side < 0 ? wall : outer_w - wall - out_notch_w, floor_t + out_notch_floor])
+        translate([outer_l - wall - eps, out_notch_side < 0 ? wall + boss : outer_w - wall - boss - out_notch_w, floor_t + out_notch_floor])
             cube([wall + 2*eps, out_notch_w, inner_h]);
 
         // terminal end wall: DC wire slot + exhaust slots
@@ -150,10 +211,8 @@ module base() {
             translate([psu_x0 + psu_l - 50, 0, floor_t + 12]) rotate([90, 0, 0]) mirror([0,0,1])
                 linear_extrude(wall + 2*eps) slots(10, inner_h - 22, 4, 8.5);
 
-        // wall-mount keyholes in the floor (clear of the PSU footprint)
-        for (p = [[wall + fan_t/2 + 4, outer_w*0.25], [wall + fan_t/2 + 4, outer_w*0.75],
-                  [outer_l - wall - term_gap/2, outer_w*0.25], [outer_l - wall - term_gap/2, outer_w*0.75]])
-            translate([p[0], p[1], -eps]) linear_extrude(floor_t + 2*eps) keyhole();
+        // bolt holes for the case cleat and bottom spacer
+        for (p = mount_bolts()) translate([p[0], p[1], -eps]) cylinder(d=cleat_bolt_d, h=floor_t + 2*eps);
     }
 }
 
@@ -219,8 +278,13 @@ module fan_model() {
 
 if (part == "base") base();
 else if (part == "lid") translate([0, outer_w, lid_t]) rotate([180, 0, 0]) lid();
+else if (part == "case_cleat") rotate([180, 0, 0]) case_cleat();      // flat side down
+else if (part == "spacer") translate([0, 0, cleat_t]) spacer();
+else if (part == "wall_cleat") translate([0, 0, cleat_t]) wall_cleat();   // wall face down
 else {
     color([0.2, 0.45, 0.8]) base();
+    color([0.95, 0.6, 0.15]) { case_cleat(); spacer(); }
+    color([0.55, 0.55, 0.55]) wall_cleat();
     psu_model();
     fan_model();
     if (!open_top) color([0.2, 0.45, 0.8, 0.35]) translate([0, 0, outer_h + 45]) lid();
