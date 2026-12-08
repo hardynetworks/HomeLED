@@ -15,9 +15,9 @@ part = "assembly";   // "assembly" | "base" | "lid"
 /* ---------- Power supply (measured with calipers) ---------- */
 psu_w = 5.008  * 25.4;   // 127.2  width (measured)
 psu_h = 1.7675 * 25.4;   // 44.9   height (measured)
-psu_l = 190;             // ASSUMED length - please measure
+psu_l = 9 * 25.4;        // 228.6  length (measured)
 // Two mounting holes on the "top" face, at the AC-input end.
-psu_hole_spacing = 3.5115 * 25.4; // 89.2 (measured; treated as centre-to-centre, ASSUMED)
+psu_hole_spacing = 3.5115 * 25.4; // 89.2 centre-to-centre (measured)
 psu_hole_from_end = 6;   // ASSUMED distance from AC end to hole centres
 psu_hole_d   = 4.5;      // clearance for M4 (PSU holes are threaded M4, confirmed)
 psu_third_hole = true;   // ASSUMED single centred hole near the terminal end

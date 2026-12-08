@@ -22,7 +22,7 @@ openscad -D 'part="lid"'  -o lid.stl  psu_case.scad
 
 ## Layout
 
-- **Outer size:** about 268 x 136 x 91 mm (L x W x H, lid on). Driven by the PSU length, which is still assumed.
+- **Outer size:** about 307 x 136 x 91 mm (L x W x H, lid on). Each part fits a 350 x 350 mm bed in one piece.
 - **Fan end** (AC input end): fan screws to the inside of the end wall over a guarded opening, with a 10 mm hole beside it for the AC cord.
 - **PSU:** mounted upside down so its two top-face holes line up with counterbored screw holes in the floor. It sits on 5 mm pads so air also flows underneath.
 - **Terminal end** (24+ / COM / GND): 35 mm wiring bay, a 44 x 16 mm slot for the DC wires, and exhaust slots in the end wall, both side walls and the lid.
@@ -35,16 +35,14 @@ openscad -D 'part="lid"'  -o lid.stl  psu_case.scad
 |---|---|---|
 | PSU width | 5.008 | 127.2 |
 | PSU height | 1.7675 | 44.9 |
-| Mounting hole spacing (top face) | 3.5115 | 89.2 |
+| PSU length | 9 | 228.6 |
+| Mounting hole spacing (top face, centre to centre) | 3.5115 | 89.2 |
 
 ## Assumptions to confirm
 
-- `psu_l = 190` mm: PSU length was not measured.
-- Hole spacing is treated as centre-to-centre. The calipers were in the holes, so it may be edge-to-edge instead.
-- Mounting holes are threaded M4 in the PSU (confirmed); the floor has 4.5 mm clearance holes. Assumed 6 mm in from the AC end, centred across the width.
+- Mounting holes are threaded M4 in the PSU (confirmed); the floor has 4.5 mm clearance holes. Still assumed 6 mm in from the AC end, centred across the width.
 - A third centred hole near the terminal end (`psu_third_hole`). Set to `false` for plain support pads.
 - Fan is 80 x 80 x 25 mm with standard 71.5 mm hole spacing, blowing **into** the case.
-- Fan voltage: most 4-pin 80 mm fans are 12V. On a 24V supply it needs a small 24V to 12V buck converter (or use a 24V fan). With the PWM pin left unconnected, most 4-pin fans run at full speed.
-- Single-piece print needs a bed of at least about 270 mm. Smaller beds need the case split.
+- Fan is 12V and runs from the supply's own 12V output. With the PWM pin left unconnected, most 4-pin fans run at full speed.
 
 Print in PETG or ASA rather than PLA, since it lives next to a warm supply.
