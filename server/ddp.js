@@ -33,7 +33,22 @@ export class DdpSender {
     this.sock = dgram.createSocket('udp4');
     this.sock.on('error', (e) => console.error('[ddp]', e.message));
     this.seq = 0;
+    this.last = null; // last frame sent, to skip identical resends
+    this.lastAt = 0;
   }
+  // Sends only when the frame changed, plus a keep-alive every second so WLED
+  // stays in realtime mode (its timeout is 2.5 s). A still scene then isn't
+  // re-sent 40 times a second, which also means a marginal data line has far
+  // fewer chances to glitch. Returns true if it sent.
+  sendIfChanged(host, port, rgb, now = Date.now()) {
+    if (!host) return false;
+    if (this.last && now - this.lastAt < 1000 && this.last.length === rgb.length && Buffer.compare(this.last, Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength)) === 0) return false;
+    this.send(host, port, rgb);
+    this.last = Buffer.from(rgb);
+    this.lastAt = now;
+    return true;
+  }
+  reset() { this.last = null; }
   send(host, port, rgb) {
     if (!host) return;
     for (const p of ddpPackets(rgb, this.seq)) this.sock.send(p, port || DDP_PORT, host);

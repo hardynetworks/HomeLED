@@ -136,5 +136,28 @@ and add it to the home screen or bookmarks. The Family Hub may not resolve
 | Only part of a run lights | Bulb count too low, or lengths not sent: fix the count and tap **Send output lengths to WLED** |
 | Wrong eave lights up | The eave's output in HomeLED doesn't match the CH it's wired to |
 | "WLED sync failed" | Make sure all four outputs exist in WLED's LED Preferences |
-| Flicker or random colours | Loose data or ground wire; keep the data lead from the Elite to the first light short |
+| Flicker, flashing or random colours (often after lengthening the cable to the lights) | The data signal is degrading on the cable. See *Long data cables* below |
 | Schedule fires at the wrong time | Set the ROCK's time zone (step 3.2) |
+
+## Long data cables
+
+The data signal from the Gledopto is fast and fragile. Over more than a few feet
+of extra cable it picks up ringing and noise, and the lights flash or show random
+colours, usually in time with the frame rate. In order of what to try:
+
+1. **Run ground right next to data.** The extension must carry the Gledopto's
+   own `GND` alongside `DATA` in the same cable, joined to the lights' ground.
+   Ground only via the power supply isn't enough over a long run.
+2. **Use twisted pair.** Best is a Cat5/Cat6 cable with `DATA` on one wire of a
+   pair and `GND` on its partner. Keep 12 V power on separate, heavier wire
+   (16 AWG or thicker); don't run the LED current through network cable.
+3. **Add a 220 to 470 ohm resistor** in the data line, at the Gledopto end.
+4. **Add a "null pixel":** put one spare bulb right at the Gledopto, then the
+   long cable. It regenerates a clean signal for the rest of the run. In WLED →
+   LED Preferences, set **Skip first LEDs** to 1 on that output.
+5. **Check every joint** on the extension: a loose or corroded data connection
+   outdoors causes the same symptom.
+6. Lower the frame rate in Setup (20 to 30 fps is plenty) while you fix the
+   wiring. HomeLED only resends a frame when it changes, so still scenes stay
+   steady even on a marginal line; moving effects will still show glitches until
+   the cable is fixed.
