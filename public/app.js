@@ -155,7 +155,7 @@ $('#saveform').onsubmit = (e) => {
 };
 
 // ---------- side panel: colours and sliders
-const PAL = ['#ff1a1a', '#ff6a00', '#ffc98a', '#ffe600', '#14c44a', '#00d1ff', '#1f4bff', '#8a2bff', '#ff2d6f', '#ffffff', '#ffb46b', '#00ffa8', '#ff3df2', '#7af7ff', '#0050ff', '#000000'];
+const PAL = ['#ff0000', '#ff6a00', '#ffc98a', '#ffe600', '#14c44a', '#00d1ff', '#1f4bff', '#8a2bff', '#ff2d6f', '#ffffff', '#ffb46b', '#00ffa8', '#ff3df2', '#7af7ff', '#0050ff', '#000000'];
 const sendFx = throttle((fx) => send({ type: 'fx', zone: UI.zone, fx }), 80);
 function setColor(k, c) { const cols = cfg().cols.slice(); cols[k] = c; sendFx({ cols }); }
 const zoneName = () => (UI.zone ? S.groups.find((g) => g.id === UI.zone)?.name : '');
@@ -184,6 +184,8 @@ $('#bright').oninput = (e) => { $('#bv').textContent = e.target.value + '%'; sen
 $('#speed').oninput = (e) => { $('#sv').textContent = e.target.value; sendFx({ speed: +e.target.value }); };
 $('#size').oninput = (e) => { $('#zv').textContent = e.target.value; sendFx({ size: +e.target.value }); };
 $('#power').onclick = () => send({ type: 'power', on: !S.power });
+$('#blackout').onclick = () => send({ type: 'blackout', on: !S.blackout });
+$$('#tests [data-test]').forEach((b) => (b.onclick = () => send({ type: 'test', color: b.dataset.test })));
 
 // ---------- tabs, zones, effects
 $$('.tab').forEach((t) => (t.onclick = () => {
@@ -312,7 +314,7 @@ function renderSettings() {
   const st = S.settings, c = STATUS.controller || {};
   if (!document.activeElement?.closest?.('#settings')) {
     $('#s-host').value = st.host; $('#s-port').value = st.port; $('#s-fps').value = st.fps;
-    $('#s-lat').value = st.lat ?? ''; $('#s-lon').value = st.lon ?? '';
+    $('#s-gamma').value = st.gamma ?? 2.8; $('#s-lat').value = st.lat ?? ''; $('#s-lon').value = st.lon ?? '';
   }
   const leds = LED.length;
   $('#ctlline').textContent = c.online
@@ -325,7 +327,7 @@ function renderSettings() {
 }
 $('#settings').onsubmit = (e) => {
   e.preventDefault();
-  send({ type: 'settings', settings: { host: $('#s-host').value, port: $('#s-port').value, fps: $('#s-fps').value, lat: $('#s-lat').value, lon: $('#s-lon').value } });
+  send({ type: 'settings', settings: { host: $('#s-host').value, port: $('#s-port').value, fps: $('#s-fps').value, gamma: $('#s-gamma').value, lat: $('#s-lat').value, lon: $('#s-lon').value } });
   document.activeElement?.blur(); toast('Settings saved');
 };
 
@@ -338,6 +340,8 @@ function onState(leds) {
   if (!S.photo) photoImg = null;
   if (key !== geoKey) { geoKey = key; layout(); if (UI.sel >= leds) UI.sel = -1; }
   $('#power').classList.toggle('on', S.power); $('#power').setAttribute('aria-pressed', S.power);
+  $('#blackout').setAttribute('aria-pressed', !!S.blackout); $('#blackout').textContent = S.blackout ? 'Blackout on · tap to restore' : 'Blackout';
+  $$('#tests [data-test]').forEach((b) => b.setAttribute('aria-pressed', !!STATUS.test && b.dataset.test === STATUS.test));
   $('#ledcount').textContent = `${leds} LEDs · ${S.groups.length} ${S.groups.length === 1 ? 'group' : 'groups'}`;
   const sp = $('#sched-pill'), rule = STATUS.schedule && S.scenes.find((s) => s.id === STATUS.schedule.scene);
   sp.hidden = !rule; if (rule) sp.textContent = 'Schedule: ' + rule.name;

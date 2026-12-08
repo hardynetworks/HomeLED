@@ -5,10 +5,10 @@ import { groupBases } from '../shared/layout.js';
 export class Engine {
   constructor() { this.t = new Map(); } // effect clock per group, so speed changes don't jump
 
-  render(st, dt) {
+  render(st, dt, testColor = null) {
     const n = st.groups.reduce((s, g) => s + g.count, 0);
     const out = new Uint8ClampedArray(n * 3);
-    const bri = st.power ? st.brightness / 100 : 0;
+    const bri = st.power && (!st.blackout || testColor) ? st.brightness / 100 : 0;
     const bases = groupBases(st.groups);
     st.groups.forEach((g, gi) => {
       const base = bases[gi];
@@ -24,6 +24,7 @@ export class Engine {
         out[o] = c[0] * bri; out[o + 1] = c[1] * bri; out[o + 2] = c[2] * bri;
       }
     });
+    if (testColor) { const c = hex(testColor), tb = Math.max(st.brightness, 50) / 100; for (let o = 0; o < out.length; o += 3) { out[o] = c[0] * tb; out[o + 1] = c[1] * tb; out[o + 2] = c[2] * tb; } return out; }
     for (const [k, v] of Object.entries(st.paint)) {
       const o = +k * 3;
       if (o + 2 < out.length) { const c = hex(v); out[o] = c[0] * bri; out[o + 1] = c[1] * bri; out[o + 2] = c[2] * bri; }

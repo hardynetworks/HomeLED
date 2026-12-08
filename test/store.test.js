@@ -44,3 +44,26 @@ test('scenes apply to every group, cycling their zones', () => {
   apply(st, { type: 'scene', id: 's2' });
   assert.ok(st.groups.every((g) => g.fx.id === 'Warm White'));
 });
+
+import { gammaLut, toLeds } from '../server/color.js';
+
+test('gamma removes the faint green/blue that turns red pink on LEDs', () => {
+  const lut = gammaLut(2.8);
+  assert.deepEqual([...toLeds(new Uint8ClampedArray([255, 26, 26]), lut)], [255, 0, 0]);
+  assert.equal(gammaLut(1)[128], 128);
+});
+
+test('brightness can go to 0, blackout darkens without losing the effect, colour test overrides', () => {
+  const st = defaults();
+  apply(st, { type: 'brightness', value: 0 });
+  assert.equal(st.brightness, 0);
+  apply(st, { type: 'brightness', value: 70 });
+  apply(st, { type: 'blackout', on: true });
+  const e = new Engine();
+  assert.ok(e.render(st, 0.1).every((v) => v === 0));
+  assert.equal(st.groups[0].fx.id, 'Candy Cane');
+  const t = e.render(st, 0.1, '#ff0000');
+  assert.deepEqual([...t.slice(0, 3)], [178, 0, 0]);
+  apply(st, { type: 'scene', id: 's2' });
+  assert.equal(st.blackout, false);
+});

@@ -110,3 +110,6 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .orow .n{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
 .orow.off{opacity:.55}
 .grow select{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;color:var(--ink);width:100%}
+.blackout{min-height:48px;border-radius:999px}
+.blackout[aria-pressed=true]{background:#7f1d1d;border-color:#ef4444;color:#fff}
+#tests .btn[aria-pressed=true]{outline:3px solid var(--acc)}
