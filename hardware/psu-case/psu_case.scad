@@ -37,7 +37,14 @@ clear  = 1.5;            // gap each side of the PSU
 standoff_h = 5;          // PSU sits on pads: air can flow underneath
 fan_gap  = 12;           // plenum between fan and PSU
 term_gap = 35;           // wiring room at the 24+/COM/GND terminal end
-ac_hole_d = 10;          // AC cord exit beside the fan (fit a grommet or strain relief)
+// "Left" and "right" are as seen from the open top with the case on a wall,
+// AC/fan end up and terminal end down (right = +Y, left = -Y).
+open_top = true;         // no lid: front face left open
+ac_knockout = [20, 24];  // knock-out panel in the fan end wall, top right (width, height)
+ac_knockout_side = 1;    // 1 = right, -1 = left
+out_notch_w = 55;        // open notch in the terminal end wall, bottom left, for the 12V output plug
+out_notch_side = -1;     // -1 = left, 1 = right
+out_notch_floor = 6;     // notch starts this far above the floor
 dc_slot = [44, 16];      // DC output wire slot (width, height)
 lid_screw_d = 2.6;       // pilot hole for M3 self-tapping (or 4.0 for heat-set inserts)
 
@@ -78,6 +85,17 @@ module fan_grille() {                   // round opening with three bars
     }
 }
 
+// Perimeter slit with four small tabs: push or twist out with a screwdriver.
+module knockout(w, h, slit = 1.2, tab = 2) {
+    difference() {
+        square([w, h], center = true);
+        square([w - 2*slit, h - 2*slit], center = true);
+        square([tab, h + 1], center = true);
+        square([w + 1, tab], center = true);
+    }
+}
+function ac_ko_y() = outer_w/2 + ac_knockout_side * (fan_size/2 + (outer_w/2 - wall - fan_size/2)/2);
+
 /* ---------- Base ---------- */
 module base() {
     difference() {
@@ -91,7 +109,7 @@ module base() {
             for (p = psu_pads()) translate([p[0], p[1], floor_t - eps])
                 cylinder(d=12, h=standoff_h + eps);
             // corner columns for lid screws
-            for (x = [wall, outer_l - wall - boss], y = [wall, outer_w - wall - boss])
+            if (!open_top) for (x = [wall, outer_l - wall - boss], y = [wall, outer_w - wall - boss])
                 translate([x, y, floor_t - eps]) cube([boss, boss, inner_h + eps]);
             // fan locating ribs (fan sits against the AC end wall)
             for (dy = [-1, 1]) translate([wall, outer_w/2 + dy*(fan_size/2 + 1) - (dy < 0 ? 2 : 0), floor_t - eps])
@@ -103,7 +121,7 @@ module base() {
             cylinder(d=8.5, h=2.5);
         }
         // lid screw pilot holes
-        for (x = [wall, outer_l - wall - boss], y = [wall, outer_w - wall - boss])
+        if (!open_top) for (x = [wall, outer_l - wall - boss], y = [wall, outer_w - wall - boss])
             translate([x + boss/2, y + boss/2, outer_h - 14]) cylinder(d=lid_screw_d, h=15);
 
         // fan opening + screw holes in AC end wall
@@ -113,8 +131,12 @@ module base() {
                 translate([sx*fan_hole_spacing/2, sy*fan_hole_spacing/2, 0])
                     cylinder(d=fan_hole_d, h=wall + 2*eps);
         }
-        // AC cord exit beside the fan
-        translate([-eps, wall + 12, floor_t + 14]) rotate([0, 90, 0]) cylinder(d=ac_hole_d, h=wall + 2*eps);
+        // knock-out for the AC input, beside the fan (top right)
+        translate([-eps, ac_ko_y(), fan_cz]) rotate([90, 0, 90])
+            linear_extrude(wall + 2*eps) knockout(ac_knockout[0], ac_knockout[1]);
+        // open notch for the 12V output plug (bottom left), open to the front face
+        translate([outer_l - wall - eps, out_notch_side < 0 ? wall : outer_w - wall - out_notch_w, floor_t + out_notch_floor])
+            cube([wall + 2*eps, out_notch_w, inner_h]);
 
         // terminal end wall: DC wire slot + exhaust slots
         translate([outer_l - wall - eps, outer_w/2 - dc_slot[0]/2, floor_t + 6])
@@ -201,5 +223,5 @@ else {
     color([0.2, 0.45, 0.8]) base();
     psu_model();
     fan_model();
-    color([0.2, 0.45, 0.8, 0.35]) translate([0, 0, outer_h + 45]) lid();
+    if (!open_top) color([0.2, 0.45, 0.8, 0.35]) translate([0, 0, outer_h + 45]) lid();
 }
