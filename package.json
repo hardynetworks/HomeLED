@@ -1,0 +1,15 @@
+{
+  "name": "homeled",
+  "version": "0.1.0",
+  "description": "Per-LED web control for permanent eave lights: a Node.js server that renders effects and streams them to a WLED controller over DDP.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "8.18.0"
+  }
+}
