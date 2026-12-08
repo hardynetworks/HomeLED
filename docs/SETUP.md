@@ -59,6 +59,8 @@ first boot; the password is `wled1234`).
      sets them for you (step 4).
 4. **Realtime:** Settings → Sync Interfaces → *Realtime*: tick **Receive UDP
    realtime**, set timeout to 2500 ms. DDP (port 4048) is then accepted.
+5. **Check colours:** in HomeLED, Setup → **Colour test**. Red, Green, Blue and
+   White should each match the bulbs. Fix the colour order in WLED if not.
 
 ### Bulbs and chips
 
@@ -128,7 +130,9 @@ and add it to the home screen or bookmarks. The Family Hub may not resolve
 | --- | --- |
 | "Controller offline" | Check the IP in Setup, and that the ROCK can reach it: `curl http://<ip>/json/info` |
 | Lights show WLED's own effect, not HomeLED's | Realtime receive is off in WLED, or the ROCK isn't sending: `journalctl -u homeled -f` |
-| Red and green swapped | Change colour order (GRB ↔ RGB) in WLED |
+| Colours tinted (red looks pink, white looks blue) | Update HomeLED (run the installer again): it now applies colour correction. Then use **Setup → Colour test**. If pure Red still isn't red, see the next rows |
+| Red and green swapped in the colour test | WLED → LED Preferences → Color Order: switch GRB ↔ RGB, Save |
+| Colour test Red lights pink or white, or bulbs alternate colours | WLED's LED type is set to an RGBW type (SK6812/RGBW). Choose **WS281x** (RGB), Save |
 | Only part of a run lights | Bulb count too low, or lengths not sent: fix the count and tap **Send output lengths to WLED** |
 | Wrong eave lights up | The eave's output in HomeLED doesn't match the CH it's wired to |
 | "WLED sync failed" | Make sure all four outputs exist in WLED's LED Preferences |

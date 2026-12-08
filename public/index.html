@@ -17,6 +17,7 @@
     <span class="pill" id="ledcount">– LEDs</span>
     <span class="pill" id="sched-pill" hidden></span>
   </div>
+  <button class="btn blackout" id="blackout" aria-pressed="false">Blackout</button>
   <button class="power" id="power" aria-pressed="false">Lights <span class="sw"></span></button>
 </header>
 
@@ -80,8 +81,20 @@
         <button class="btn" id="undopt" hidden>Undo point</button>
         <button class="btn" id="donegrp" hidden>Finish group</button>
       </div>
-      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run, starting at the end where the data wire comes in. Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
+      <p class="hint" id="setuphint">Take a photo of the front of the house from the street. Then tap Trace and tap along an eave where the lights run. Your first tap is LED 1, so start at the end where the data wire comes in (the green 1 marks it). Then pick the Gledopto output (CH1 to CH4) it plugs into and enter how many bulbs it has.</p>
       <div class="sched" id="groups" style="margin-top:12px"></div>
+
+      <div class="section">
+        <h2>Colour test</h2>
+        <p class="hint" style="margin:0 0 8px">Lights the whole house in one pure colour for a minute. Each button should match the bulbs exactly. If red and green come out swapped, or blue shows as another colour, change the colour order in WLED (see the setup guide).</p>
+        <div class="row" id="tests">
+          <button class="btn" data-test="#ff0000" style="color:#ff6b6b">Red</button>
+          <button class="btn" data-test="#00ff00" style="color:#6bff8f">Green</button>
+          <button class="btn" data-test="#0000ff" style="color:#7b9bff">Blue</button>
+          <button class="btn" data-test="#ffffff">White</button>
+          <button class="btn" data-test="">Stop test</button>
+        </div>
+      </div>
 
       <div class="section">
         <h2>Gledopto outputs</h2>
@@ -98,6 +111,7 @@
             <label class="field">WLED controller IP<input id="s-host" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label>
             <label class="field">DDP port<input id="s-port" type="number" min="1" max="65535"></label>
             <label class="field">Frames per second<input id="s-fps" type="number" min="10" max="60"></label>
+            <label class="field">Gamma (colour fix)<input id="s-gamma" type="number" min="1" max="3.5" step="0.1"></label>
             <label class="field">Latitude (for sunset)<input id="s-lat" inputmode="decimal" placeholder="39.74"></label>
             <label class="field">Longitude<input id="s-lon" inputmode="decimal" placeholder="-104.99"></label>
           </div>
@@ -112,7 +126,7 @@
     <div class="slots" id="slots"></div>
     <div class="swatches" id="swatches"></div>
     <div class="lbl">Brightness <b id="bv">–</b></div>
-    <input type="range" id="bright" min="1" max="100" aria-label="Brightness">
+    <input type="range" id="bright" min="0" max="100" aria-label="Brightness">
     <div class="lbl">Speed <b id="sv">–</b></div>
     <input type="range" id="speed" min="0" max="100" aria-label="Speed">
     <div class="lbl">Size <b id="zv">–</b></div>

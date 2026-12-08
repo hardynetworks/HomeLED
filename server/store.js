@@ -17,6 +17,7 @@ const S = (x, y) => [x / 1000, y / 330];
 export function defaults() {
   return {
     power: true,
+    blackout: false, // all LEDs dark without changing the effect or switching the relay
     brightness: 80,
     groups: [
       { id: 'g1', output: 1, bulbs: 135, perChip: 1, name: 'Garage', count: 135, reverse: false, points: [S(60, 265), S(195, 175), S(330, 265)], fx: fx('Candy Cane') },
@@ -39,7 +40,7 @@ export function defaults() {
       { id: 'r3', enabled: false, start: '18:00', end: '00:00', scene: 's4', days: [], from: '10-20', to: '10-31' },
       { id: 'r4', enabled: false, start: 'sunset', end: '00:00', scene: 's5', days: [], from: '07-03', to: '07-04' },
     ],
-    settings: { host: '', port: 4048, fps: 40, lat: null, lon: null },
+    settings: { host: '', port: 4048, fps: 40, lat: null, lon: null, gamma: 2.8 },
   };
 }
 
@@ -47,6 +48,7 @@ export function load() {
   try {
     const st = { ...defaults(), ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
     st.groups = cleanGroups(st.groups, st.groups); // fills fields added in later versions
+    st.settings = { ...defaults().settings, ...st.settings };
     return st;
   } catch (e) {
     if (e.code !== 'ENOENT') console.error('[store] could not read config, using defaults:', e.message);
@@ -107,7 +109,8 @@ export function apply(st, m) {
   const targets = () => (m.zone ? st.groups.filter((g) => g.id === m.zone) : st.groups);
   switch (m.type) {
     case 'power': st.power = !!m.on; return true;
-    case 'brightness': st.brightness = num(m.value, 1, 100, st.brightness); return true;
+    case 'brightness': st.brightness = Math.round(num(m.value, 0, 100, st.brightness)); return true;
+    case 'blackout': st.blackout = !!m.on; return true;
     case 'fx':
       for (const g of targets()) {
         const switching = FX_BY_ID[m.fx?.id] && m.fx.id !== g.fx.id; // a new effect starts from its own colours
@@ -132,6 +135,7 @@ export function apply(st, m) {
       st.groups.forEach((g, k) => { g.fx = cleanFx(s.zones[k % s.zones.length]); });
       st.paint = s.paint && s.leds === totalLeds(st) ? { ...s.paint } : {};
       st.power = true;
+      st.blackout = false;
       return true;
     }
     case 'saveScene':
@@ -157,6 +161,7 @@ export function apply(st, m) {
       if ('host' in s) st.settings.host = str(s.host, 100).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
       if ('port' in s) st.settings.port = Math.round(num(s.port, 1, 65535, 4048));
       if ('fps' in s) st.settings.fps = Math.round(num(s.fps, 10, 60, 40));
+      if ('gamma' in s) st.settings.gamma = Math.round(num(s.gamma, 1, 3.5, 2.8) * 10) / 10;
       if ('lat' in s) st.settings.lat = s.lat === '' || s.lat == null ? null : num(s.lat, -90, 90, null);
       if ('lon' in s) st.settings.lon = s.lon === '' || s.lon == null ? null : num(s.lon, -180, 180, null);
       return true;
